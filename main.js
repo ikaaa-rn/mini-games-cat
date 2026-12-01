@@ -138,7 +138,7 @@ function enter(p) {
       onFish: () => { addFish(1); toast("+1 🐟"); },
       onEnter: (i) => {
         world.setBusy(true);
-        if (i === 3) return goShop();
+        if (i === 5) return goShop();
         show(2);
         startGame(i, {
           name: player.name,
