@@ -1,4 +1,4 @@
-// Peta 3D bergaya Roblox: baseplate ber-stud, jalan, plaza, bangunan, rumah, taman, pohon, lampu, mobil.
+// Peta 3D bergaya Roblox: baseplate ber-stud, jalan, plaza, 6 bangunan (5 game + 1 toko), rumah, taman, pohon, lampu, mobil.
 import { buildCat, animateCat, mat } from "./cat.js";
 
 const T = window.THREE;
@@ -73,7 +73,7 @@ function signTex(emoji, text, bg, fg = "#fff") {
     x.lineWidth = 8;
     x.strokeRect(6, 6, w - 12, h - 12);
     x.fillStyle = fg;
-    x.font = "bold 64px system-ui, sans-serif";
+    x.font = "bold 56px system-ui, sans-serif";
     x.textAlign = "center";
     x.textBaseline = "middle";
     x.fillText(`${emoji} ${text}`, w / 2, h / 2 + 4);
@@ -123,12 +123,14 @@ function emojiSprite(e, size = 2.4) {
   return s;
 }
 
-// ---------- tempat penting ----------
+// ---------- tempat penting (indeks 0..4 = 5 game, indeks 5 = Toko Aksesori) ----------
 export const PLACES = [
   { name: "Warung Ikan", emoji: "🐟", x: -15, z: -15, face: 1, color: 0xf0932b, trim: 0xfff3e0, roof: "gable", roofColor: 0xc0392b, awning: [0x2e86de, 0xffffff] },
   { name: "Taman Balok", emoji: "🧱", x: 15, z: -15, face: 1, color: 0x3c8dde, trim: 0xffffff, roof: "blocks", roofColor: 0x2d6cb3, awning: [0xf1c40f, 0xe74c3c] },
   { name: "Pos Anjing", emoji: "🐶", x: -15, z: 15, face: -1, color: 0x8e6bbf, trim: 0xf5eefc, roof: "gable", roofColor: 0x4a3470, awning: [0x27ae60, 0xffffff] },
-  { name: "Toko Aksesori", emoji: "🛍️", x: 15, z: 15, face: -1, color: 0xff7eb6, trim: 0xffffff, roof: "shop", roofColor: 0xd94f8f, awning: [0xff4d8d, 0xffffff] },
+  { name: "Taman Bentuk", emoji: "🔷", x: 15, z: 15, face: -1, color: 0x16a085, trim: 0xffffff, roof: "blocks", roofColor: 0x0e6655, awning: [0xf39c12, 0xffffff] },
+  { name: "Kafe Hitung", emoji: "🧮", x: -24, z: 0, face: 1, color: 0xe67e22, trim: 0xfff8e7, roof: "gable", roofColor: 0xa04000, awning: [0x2ecc71, 0xffffff] },
+  { name: "Toko Aksesori", emoji: "🛍️", x: 24, z: 0, face: -1, color: 0xff7eb6, trim: 0xffffff, roof: "shop", roofColor: 0xd94f8f, awning: [0xff4d8d, 0xffffff] },
 ];
 
 export function createWorld(el, { onEnter, onFish, minimap }) {
@@ -297,7 +299,9 @@ export function createWorld(el, { onEnter, onFish, minimap }) {
   function building(p, i) {
     const g = new T.Group();
     g.position.set(p.x, 0, p.z);
-    g.rotation.y = p.face > 0 ? 0 : Math.PI;
+    // jika bangunan di jalan barat/timur (z === 0), hadapkan ke jalan (timur/barat)
+    const sideRoad = p.z === 0;
+    g.rotation.y = sideRoad ? (p.face > 0 ? Math.PI / 2 : -Math.PI / 2) : (p.face > 0 ? 0 : Math.PI);
     world.add(g);
     const w = 10, d = 8, h = p.roof === "shop" ? 6 : 5.2;
     const wall = new T.MeshStandardMaterial({ color: p.color, map: brickTex, roughness: 0.8 });
@@ -368,36 +372,23 @@ export function createWorld(el, { onEnter, onFish, minimap }) {
     markers.push(mk);
     g.traverse((o) => (o.userData.goto = { x: wp.x, z: wp.z }));
     clickable.push(g);
-    addBox(p.x - w / 2 - 0.3, p.x + w / 2 + 0.3, p.z - d / 2 - 0.3, p.z + d / 2 + 0.3);
+    const bx = sideRoad ? d : w, bz = sideRoad ? w : d;
+    addBox(p.x - bx / 2 - 0.3, p.x + bx / 2 + 0.3, p.z - bz / 2 - 0.3, p.z + bz / 2 + 0.3);
     return g;
   }
   PLACES.forEach(building);
 
   // dekorasi depan toko aksesori: patung kucing bergaya
-  [["hat_crown", "body_hero", "back_cape", "fur_gold", -4], ["hat_wizard", "back_butterfly", "neck_bow", "fur_pink", 4]].forEach(([a, b, c, f, dx]) => {
-    const ped = B(1.4, 0.8, 1.4, white, 15 + dx, 0.4, 15 - 6.2, world);
+  [["hat_crown", "body_hero", "back_cape", "fur_gold", -4], ["hat_wizard", "back_butterfly", "neck_bow", "fur_pink", 4]].forEach(([a, b, c, f, dz]) => {
+    const ped = B(1.4, 0.8, 1.4, white, 17.8, 0.4, dz, world);
     const k = buildCat({ hat: a, body: b.startsWith("body") ? b : undefined, back: b.startsWith("back") ? b : c, neck: c.startsWith("neck") ? c : undefined, fur: f }, { items: CATALOG_FUR });
     k.scale.setScalar(0.6);
-    k.position.set(15 + dx, 0.8, 15 - 6.2);
-    k.rotation.y = Math.PI;
+    k.position.set(17.8, 0.8, dz);
+    k.rotation.y = -Math.PI / 2;
     world.add(k);
-    addBox(15 + dx - 0.7, 15 + dx + 0.7, 8.1, 9.5);
+    addBox(17.1, 18.5, dz - 0.7, dz + 0.7);
     ped.userData.k = k;
   });
-  // rumah anjing di samping Pos Anjing
-  {
-    const g = new T.Group();
-    g.position.set(-22.5, 0, 9);
-    world.add(g);
-    B(2, 1.6, 2, mat(0xd35400), 0, 0.8, 0, g);
-    const s = new T.Shape();
-    s.moveTo(-1.3, 0); s.lineTo(1.3, 0); s.lineTo(0, 1.1); s.lineTo(-1.3, 0);
-    const geo = new T.ExtrudeGeometry(s, { depth: 2.4, bevelEnabled: false });
-    geo.translate(0, 0, -1.2);
-    M(geo, mat(0x7f3b0a), 0, 1.6, 0, g);
-    B(0.9, 1.1, 0.05, mat(0x2d1b0e), 0, 0.6, -1.01, g);
-    addBox(-23.6, -21.4, 7.9, 10.1);
-  }
 
   // ---------- rumah warga ----------
   const HOUSES = [
@@ -826,7 +817,7 @@ export function createWorld(el, { onEnter, onFish, minimap }) {
   // ---------- minimap ----------
   const mm = minimap?.getContext("2d");
   const toMM = (v) => ((v + HALF) / (HALF * 2)) * (minimap?.width || 1);
-  const MMCOL = ["#f0932b", "#3c8dde", "#8e6bbf", "#ff7eb6"];
+  const MMCOL = ["#f0932b", "#3c8dde", "#8e6bbf", "#16a085", "#e67e22", "#ff7eb6"];
   function drawMinimap() {
     if (!mm) return;
     const S = minimap.width;
